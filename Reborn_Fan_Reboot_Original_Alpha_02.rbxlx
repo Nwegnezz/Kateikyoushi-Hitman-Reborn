@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="4">
-<External>null</External>
-<External>nil</External>
-<Item class="Workspace" referent="RBX0001"><Properties><string name="Name">Workspace</string></Properties></Item>
+<External>null</External><External>nil</External><Item class="Workspace" referent="RBX0001"><Properties><string name="Name">Workspace</string></Properties></Item>
 <Item class="Players" referent="RBX0002"><Properties><string name="Name">Players</string></Properties></Item>
 <Item class="Lighting" referent="RBX0003"><Properties><string name="Name">Lighting</string></Properties></Item>
 <Item class="ReplicatedStorage" referent="RBX0004"><Properties><string name="Name">ReplicatedStorage</string></Properties></Item>
@@ -305,6 +303,13 @@ local function setVisibleFighter(index)
     fx(state.Root.Position+Vector3.new(0,2,0),DEFINITIONS[index].Accent,3)
 end
 
+local function placeCharacter(x,y,z)
+    if not state.Root then return end
+    local position=Vector3.new(x,y,z)
+    state.Root.CFrame=CFrame.lookAt(position,position+Vector3.new(state.Facing,0,0))
+    state.LastFacing=state.Facing
+end
+
 local function updateVisibleFighter()
     if not state.Proxy or not state.Root then return end
     local closest,bestDistance
@@ -447,11 +452,11 @@ local function transitionZone()
     if gateMarker then gateMarker:Destroy(); gateMarker=nil end
     if state.Zone==1 then
         state.Zone=2; state.ZoneStartX=43; state.ZoneMinX=38; state.ZoneMaxX=124; state.GateX=122
-        state.Root.CFrame=CFrame.new(43,state.Root.Position.Y,0)
+        placeCharacter(43,state.Root.Position.Y,0)
         spawnWave(2,1)
     elseif state.Zone==2 then
         state.Zone=3; state.ZoneStartX=131; state.ZoneMinX=126; state.ZoneMaxX=204; state.GateX=204
-        state.Root.CFrame=CFrame.new(131,state.Root.Position.Y,0)
+        placeCharacter(131,state.Root.Position.Y,0)
         spawnBoss()
     end
     state.Transitioning=false
@@ -751,14 +756,14 @@ local function advanceArea()
         if gateMarker then gateMarker:Destroy(); gateMarker=nil end
         if state.Zone==1 then
             state.Zone=2; state.ZoneMinX=38; state.ZoneMaxX=124; state.ZoneStartX=43; state.GateX=122
-            state.Root.CFrame=CFrame.new(43,state.Root.Position.Y,0)
+            placeCharacter(43,state.Root.Position.Y,0)
             state.Enemies={}
             for _,definition in ipairs(WAVE_DATA[2][1]) do table.insert(state.Enemies,makeEnemy(definition,false)) end
             state.Wave=1; state.GateOpen=false; state.Transitioning=false
             updateObjective(); showMessage("ZONE 2  ·  WAVE 1",1.5)
         elseif state.Zone==2 then
             state.Zone=3; state.ZoneMinX=126; state.ZoneMaxX=204; state.ZoneStartX=131; state.GateX=204
-            state.Root.CFrame=CFrame.new(131,state.Root.Position.Y,0)
+            placeCharacter(131,state.Root.Position.Y,0)
             state.Enemies={makeEnemy({Name="Arena Guardian",HP=2400,Damage=105,Color=Color3.fromRGB(120,64,76),X=177,Z=0},true)}
             state.GateOpen=false; state.Transitioning=false
             updateObjective(); showMessage("BOSS ROOM  ·  PREPARE FOR BATTLE",2)
@@ -886,7 +891,7 @@ makeButton(resultPanel,"RESTART STAGE",UDim2.new(0,160,0,38),UDim2.new(0.5,-80,0
     for i,m in ipairs(members) do m.HP=DEFINITIONS[i].MaxHP; m.Mana=C.ManaMax; m.Ultimate=0; m.SkillCD={0,0,0} end
     state.Zone=1; state.Wave=1; state.GateOpen=false; state.ZoneMinX=-48; state.ZoneMaxX=34; state.ZoneStartX=-40; state.GateX=34
     state.SwitchCD=0; state.Combo=0; state.ComboUntil=0; state.ComboMastery=0; state.AttackHeld=false; state.AttackTimer=0; state.DashUntil=0; state.PerfectTarget=nil; state.Stamina=C.StaminaMax; state.Potions=3; state.Won=false; state.Lost=false; state.Transitioning=false
-    state.Root.CFrame=CFrame.new(-40,state.Root.Position.Y,0)
+    placeCharacter(-40,state.Root.Position.Y,0)
     if gateMarker then gateMarker:Destroy(); gateMarker=nil end
     setVisibleFighter(1)
     spawnWave(1,1)
@@ -939,7 +944,7 @@ local function constrainProxy()
     local x=math.clamp(old.X,state.ZoneMinX,state.ZoneMaxX)
     local z=math.clamp(old.Z,-C.DepthLimit,C.DepthLimit)
     if x~=old.X or z~=old.Z then
-        root.CFrame=CFrame.new(x,old.Y,z)
+        root.CFrame=CFrame.new(x,old.Y,z)*(root.CFrame-root.Position)
         local v=root.AssemblyLinearVelocity
         root.AssemblyLinearVelocity=Vector3.new(x~=old.X and 0 or v.X,v.Y,z~=old.Z and 0 or v.Z)
     end
@@ -1067,14 +1072,14 @@ local function enterGate()
     if gateMarker then gateMarker:Destroy(); gateMarker=nil end
     if state.Zone==1 then
         state.Zone=2; state.ZoneMinX=38; state.ZoneMaxX=124; state.ZoneStartX=43; state.GateX=122
-        state.Root.CFrame=CFrame.new(43,state.Root.Position.Y,0)
+        placeCharacter(43,state.Root.Position.Y,0)
         state.Enemies={}
         for _,d in ipairs(WAVE_DATA[2][1]) do table.insert(state.Enemies,makeEnemy(d,false)) end
         state.Wave=1; state.GateOpen=false; state.Transitioning=false
         updateObjective(); showMessage("ZONE 2  ·  WAVE 1",1.5)
     elseif state.Zone==2 then
         state.Zone=3; state.ZoneMinX=126; state.ZoneMaxX=204; state.ZoneStartX=131; state.GateX=204
-        state.Root.CFrame=CFrame.new(131,state.Root.Position.Y,0)
+        placeCharacter(131,state.Root.Position.Y,0)
         state.Enemies={makeEnemy({Name="Arena Guardian",HP=2400,Damage=105,Color=Color3.fromRGB(120,64,76),X=177,Z=0},true)}
         state.GateOpen=false; state.Transitioning=false
         updateObjective(); showMessage("BOSS ROOM  ·  PREPARE FOR BATTLE",2)
@@ -1083,7 +1088,7 @@ end
 
 -- Build current fighter, position proxy and start Wave 1 immediately (no menu).
 setVisibleFighter(1)
-state.Root.CFrame=CFrame.new(state.ZoneStartX,state.Root.Position.Y,0)
+placeCharacter(state.ZoneStartX,state.Root.Position.Y,0)
 for _,d in ipairs(WAVE_DATA[1][1]) do table.insert(state.Enemies,makeEnemy(d,false)) end
 updateObjective()
 showMessage("ZONE 1  ·  START",1.5)
@@ -1135,5 +1140,4 @@ end)
 ]]></ProtectedString></Properties></Item></Item></Item>
 <Item class="Teams" referent="RBX0012"><Properties><string name="Name">Teams</string></Properties></Item>
 <Item class="SoundService" referent="RBX0013"><Properties><string name="Name">SoundService</string></Properties></Item>
-<Item class="TextChatService" referent="RBX0014"><Properties><string name="Name">TextChatService</string></Properties></Item>
-</roblox>
+<Item class="TextChatService" referent="RBX0014"><Properties><string name="Name">TextChatService</string></Properties></Item></roblox>
