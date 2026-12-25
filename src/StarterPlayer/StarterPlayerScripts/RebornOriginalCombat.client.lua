@@ -117,7 +117,7 @@ end
 
 local state={
     Zone=1, Wave=1, GateOpen=false, GateX=34, ZoneMinX=-48, ZoneMaxX=34, ZoneStartX=-40,
-    Active=1, SwitchCD=0, Combo=0, ComboUntil=0, ComboMastery=0,
+    Active=1, LastFacing=1, SwitchCD=0, Combo=0, ComboUntil=0, ComboMastery=0,
     AttackHeld=false, AttackTimer=0, DashUntil=0, PerfectTarget=nil,
     Stamina=C.StaminaMax, Potions=3, Enemies={}, ActiveVisual=nil,
     Proxy=nil, Humanoid=nil, Root=nil, GroundY=3, Facing=1,
@@ -258,6 +258,7 @@ local function setupPlayableCharacter(character)
         Vector3.new(state.ZoneStartX,math.max(root.Position.Y,3.1),0),
         Vector3.new(state.ZoneStartX+1,math.max(root.Position.Y,3.1),0)
     )
+    state.LastFacing=1
     state.GroundY=root.Position.Y
     state.ActiveVisual=character
     applyFighterAppearance(character,state.Active)
@@ -268,6 +269,12 @@ setupPlayableCharacter(firstCharacter)
 player.CharacterAdded:Connect(function(character)
     task.wait(0.15)
     setupPlayableCharacter(character)
+end)
+player.CharacterAppearanceLoaded:Connect(function(character)
+    if character==player.Character then
+        task.wait(0.05)
+        applyFighterAppearance(character,state.Active)
+    end
 end)
 if UIS.TouchEnabled then
     pcall(function() playerGui.ScreenOrientation=Enum.ScreenOrientation.LandscapeSensor end)
@@ -304,10 +311,13 @@ local function updateVisibleFighter()
         state.Facing=targetX>=state.Root.Position.X and 1 or -1
     end
     -- Rotate the actual player character root. All rig parts and welded details follow it.
-    state.Root.CFrame=CFrame.lookAt(
-        state.Root.Position,
-        state.Root.Position+Vector3.new(state.Facing,0,0)
-    )
+    if state.LastFacing~=state.Facing then
+        state.Root.CFrame=CFrame.lookAt(
+            state.Root.Position,
+            state.Root.Position+Vector3.new(state.Facing,0,0)
+        )
+        state.LastFacing=state.Facing
+    end
 end
 
 local WAVE_DATA={
