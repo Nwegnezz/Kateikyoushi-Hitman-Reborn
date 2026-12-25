@@ -33,6 +33,7 @@ Single-player Roblox action RPG prototype. Developed in Roblox Studio on PC; des
 - The in-game action cluster provides Attack, three Skills, Dash, Ultimate, Items and the three character portraits.
 - The Roblox `player.Character` is the actual visible and controllable active fighter. It is not hidden and there is no separate fighter display model or invisible movement proxy.
 - Character switching changes the appearance of the same active Humanoid Character and welds placeholder hair/armor details directly to its body parts, so movement, jumping, physics and animation belong to the same character.
+- The current placeholder phase changes outfit/colors on the player's actual rig; distinct custom Humanoid rigs for each named fighter are a later visual upgrade, not a detached follower model.
 - The front depth boundary is an invisible collision barrier so it cannot cover the fight camera. Switch/Stamina indicators sit on a translucent dark panel for contrast.
 - Device layout uses `UserInputService.TouchEnabled`; it does not depend on `Enum.PreferredInput`, which is unavailable in some Studio runtime builds.
 
