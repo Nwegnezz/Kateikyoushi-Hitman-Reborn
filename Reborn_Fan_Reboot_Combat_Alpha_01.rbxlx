@@ -162,9 +162,11 @@ local function pair()
 end
 local function dodge()
     if S.Stamina<CFG.DodgeCost or S.Won or S.Lost then return end
-    S.Stamina-=CFG.DodgeCost; S.Invul=os.clock()+.42
-    local threat=false; for _,e in ipairs(alive()) do if e.Telegraph>0 then threat=true end end
-    if threat then S.Perfect=os.clock()+.45; local c=team[S.Active]; c.Energy=math.min(100,c.Energy+18); log("PERFECT DODGE! +18 ULTIMATE ENERGY")
+    S.Stamina-=CFG.DodgeCost; S.Invul=os.clock()+.55
+    local threat,perfectWindow=false,false
+    for _,e in ipairs(alive()) do if e.Telegraph>0 then threat=true; if e.Telegraph<=.45 then perfectWindow=true end end end
+    if perfectWindow then S.Perfect=os.clock()+.45; local c=team[S.Active]; c.Energy=math.min(100,c.Energy+18); log("PERFECT DODGE! +18 ULTIMATE ENERGY")
+    elseif threat then log("TIMED DODGE · ATTACK TELEGRAPH READ")
     else log("DODGE · STAMINA -30") end
     S.X=math.max(-52,S.X-3)
 end
