@@ -39,6 +39,7 @@
 - Generic placeholder characters and assets are used until authorized IP assets or commissioned original assets are available.
 
 - Front depth boundary is invisible but remains a collision boundary; it must not occlude the side-view camera.
+- Default Roblox PlayerList is disabled so it does not overlap the custom enemy/boss HP HUD.
 - Switch and Stamina status use a translucent dark backing panel for legibility.
 - Input device layout uses TouchEnabled rather than Enum.PreferredInput for broader Studio runtime compatibility.
 
