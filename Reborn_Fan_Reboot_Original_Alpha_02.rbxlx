@@ -21,7 +21,7 @@ local C = {
     SwitchCooldown = 4,
     ManaMax = 100, ManaRegen = 5, ManaPerHit = 3,
     StaminaMax = 100, StaminaRegen = 15, DashCost = 25,
-    DashDuration = 0.38, PerfectWindow = 0.42,
+    DashDuration = 0.38, PerfectWindow = 0.35,
     AttackInterval = 0.34, ComboWindow = 1.0,
     AttackRange = 17, DepthLimit = 10,
 }
@@ -387,7 +387,11 @@ local function damageEnemy(enemy,amount,label,options)
     local member=members[state.Active]
     local damage=math.floor(amount*(enemy.Stagger>0 and 1.2 or 1))
     enemy.HP=math.max(0,enemy.HP-damage)
-    if options.Stagger then enemy.Stagger=math.max(enemy.Stagger,options.Stagger) end
+    if options.Stagger then
+        enemy.Stagger=math.max(enemy.Stagger,options.Stagger)
+        enemy.Telegraph=0
+        if enemy.Warning then enemy.Warning:Destroy(); enemy.Warning=nil end
+    end
     if options.Launch then
         enemy.Model:PivotTo(enemy.Model:GetPivot()+Vector3.new(0,2,0))
         task.delay(0.18,function()
@@ -548,6 +552,11 @@ end
 local function updateEnemies(dt)
     for _,enemy in ipairs(liveEnemies()) do
         enemy.Stagger=math.max(0,enemy.Stagger-dt)
+        if not enemy.Boss and enemy.Stagger<=0 and enemy.Telegraph<=0 then
+            local p=enemy.Model:GetPivot().Position
+            local direction=Vector3.new(state.Root.Position.X-p.X,0,state.Root.Position.Z-p.Z)
+            if direction.Magnitude>7.5 then enemy.Model:PivotTo(enemy.Model:GetPivot()+direction.Unit*(3.6*dt)) end
+        end
         if enemy.Stagger<=0 then
             if enemy.Telegraph<=0 then
                 enemy.NextAttack-=dt
@@ -562,6 +571,7 @@ local function updateEnemies(dt)
             else
                 enemy.Telegraph-=dt
                 if enemy.Telegraph<=0 then
+                    if enemy.Warning then enemy.Warning:Destroy(); enemy.Warning=nil end
                     local p=enemy.Model:GetPivot().Position
                     local close=math.abs(p.X-state.Root.Position.X)<=18 and math.abs(p.Z-state.Root.Position.Z)<=8
                     if close then
@@ -706,7 +716,7 @@ local skill2=action("","E","SKILL 2",67,57,37,function() skill(2) end,Color3.fro
 local skill3=action("","R","SKILL 3",128,57,37,function() skill(3) end,Color3.fromRGB(78,123,88))
 local dashButton=action("","SHIFT","DASH",189,51,37,dash,Color3.fromRGB(62,111,111))
 local ultimateButton=action("","F","ULT",244,55,37,ultimate,Color3.fromRGB(146,101,54))
-local attackButton=makeButton(actions,touchMode and "ATTACK" or "ATTACK  LMB",UDim2.new(0,112,0,40),UDim2.new(0,185,0,68),normalAttack,Color3.fromRGB(166,83,52))
+local attackButton=makeButton(actions,touchMode and "ATTACK" or "ATTACK  LMB",UDim2.new(0,112,0,40),UDim2.new(0,185,0,68),function() end,Color3.fromRGB(166,83,52))
 local itemButton=makeButton(actions,touchMode and "ITEM  x3" or "ITEM  H",UDim2.new(0,74,0,29),UDim2.new(0,6,0,75),potion,Color3.fromRGB(64,111,82))
 local manaLabel=makeText(actions,"MP 100/100",UDim2.new(0,100,0,15),UDim2.new(0,87,0,82),10,Color3.fromRGB(125,207,246))
 local ultimateText=makeText(actions,"ULT  0%",UDim2.new(0,90,0,15),UDim2.new(0,87,0,99),9,Color3.fromRGB(255,214,148))
@@ -717,6 +727,25 @@ local switchBar=Instance.new("Frame"); switchBar.Size=UDim2.fromScale(1,1); swit
 local staminaText=makeText(screen,"STAMINA  100",UDim2.new(0,190,0,16),UDim2.new(0,14,1,-72),10,Color3.fromRGB(148,222,205))
 local staminaBack=makePanel(screen,UDim2.new(0,176,0,6),UDim2.new(0,14,1,-52),0)
 local staminaBar=Instance.new("Frame"); staminaBar.Size=UDim2.fromScale(1,1); staminaBar.BackgroundColor3=Color3.fromRGB(96,190,164); staminaBar.BorderSizePixel=0; staminaBar.Parent=staminaBack; round(staminaBar,5)
+
+local function applyDeviceLayout()
+    if touchMode then
+        actions.Position=UDim2.new(1,-317,1,-250)
+        switchText.Position=UDim2.new(0,14,0,105)
+        switchBack.Position=UDim2.new(0,14,0,124)
+        staminaText.Position=UDim2.new(0,14,0,141)
+        staminaBack.Position=UDim2.new(0,14,0,160)
+        actionTitle.Text="COMBAT"
+    else
+        actions.Position=UDim2.new(1,-317,1,-128)
+        switchText.Position=UDim2.new(0,14,1,-112)
+        switchBack.Position=UDim2.new(0,14,1,-91)
+        staminaText.Position=UDim2.new(0,14,1,-72)
+        staminaBack.Position=UDim2.new(0,14,1,-52)
+        actionTitle.Text="COMBAT  ·  LMB / Q / E / R / SHIFT / F"
+    end
+end
+applyDeviceLayout()
 
 local resultPanel=makePanel(screen,UDim2.new(0,360,0,145),UDim2.new(0.5,-180,0.5,-72),0.05)
 resultPanel.Visible=false
@@ -824,8 +853,15 @@ local function updateEnemies(dt)
                     enemy.Telegraph=enemy.TelegraphMax
                     enemy.AttackType=(enemy.Boss and enemy.Phase>=2 and math.random()<0.55) and "Sweep" or "Strike"
                     enemy.NextAttack=enemy.Boss and (enemy.Phase==3 and 2.7 or enemy.Phase==2 and 3.5 or 4.5) or 4.4+math.random()
+                    enemy.Warning=Instance.new("Highlight")
+                    enemy.Warning.Adornee=enemy.Model
+                    enemy.Warning.FillColor=Color3.fromRGB(235,76,66)
+                    enemy.Warning.OutlineColor=Color3.fromRGB(255,170,130)
+                    enemy.Warning.FillTransparency=0.82
+                    enemy.Warning.OutlineTransparency=0.08
+                    enemy.Warning.Parent=enemy.Model
                     fx(enemy.Model:GetPivot().Position+Vector3.new(0,5,0),Color3.fromRGB(225,75,65),enemy.Boss and 2.8 or 1.7)
-                    showMessage(enemy.AttackType=="Sweep" and "BOSS SWEEP  ·  JUMP" or "ATTACK INCOMING  ·  DASH",0.7)
+                    showMessage(enemy.AttackType=="Sweep" and "BOSS SWEEP  ·  JUMP" or "ATTACK INCOMING  ·  DASH",enemy.TelegraphMax)
                 end
             else
                 enemy.Telegraph-=dt
@@ -923,6 +959,7 @@ showMessage("ZONE 1  ·  START",1.5)
 
 local function updatePreferredInput()
     touchMode=UserInputService.PreferredInput==Enum.PreferredInput.Touch
+    applyDeviceLayout()
 end
 pcall(updatePreferredInput)
 UIS:GetPropertyChangedSignal("PreferredInput"):Connect(updatePreferredInput)
@@ -949,6 +986,7 @@ RunService.RenderStepped:Connect(function()
         else
             state.AttackTimer=0
         end
+        if not state.ActiveVisual then setVisibleFighter(state.Active) end
         updateVisibleFighter(now)
         updateEnemies(dt)
         if #liveEnemies()==0 and state.Zone<3 then progressWave() end
