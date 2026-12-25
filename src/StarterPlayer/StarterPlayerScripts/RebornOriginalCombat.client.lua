@@ -88,8 +88,12 @@ end
 local floor=part(world,"ArenaFloor",Vector3.new(330,1,30),CFrame.new(92,-0.5,0),Color3.fromRGB(42,48,55),Enum.Material.Slate)
 floor.CanCollide=true
 local rear=part(world,"RearBoundary",Vector3.new(330,22,1),CFrame.new(92,10,-15),Color3.fromRGB(28,37,47),Enum.Material.Concrete)
-local front=part(world,"FrontBoundary",Vector3.new(330,22,1),CFrame.new(92,10,15),Color3.fromRGB(28,37,47),Enum.Material.Concrete)
-rear.CanCollide=true; front.CanCollide=true
+local front=part(world,"FrontBoundary",Vector3.new(330,22,1),CFrame.new(92,10,15),Color3.fromRGB(28,37,47),Enum.Material.Concrete,Enum.PartType.Block,1)
+rear.CanCollide=true
+front.CanCollide=true
+front.CanTouch=false
+front.CanQuery=false
+front.CastShadow=false
 for i=0,2 do
     local center=-5+i*90
     part(world,"ZoneFloorAccent"..i,Vector3.new(82,0.08,0.3),CFrame.new(center,0.03,0),Color3.fromRGB(166,125,73),Enum.Material.Neon)
@@ -722,16 +726,28 @@ local itemButton=makeButton(actions,touchMode and "ITEM  x3" or "ITEM  H",UDim2.
 local manaLabel=makeText(actions,"MP 100/100",UDim2.new(0,100,0,15),UDim2.new(0,87,0,82),10,Color3.fromRGB(125,207,246))
 local ultimateText=makeText(actions,"ULT  0%",UDim2.new(0,90,0,15),UDim2.new(0,87,0,99),9,Color3.fromRGB(255,214,148))
 
+local resourcePanel=makePanel(screen,UDim2.new(0,192,0,84),UDim2.new(0,8,1,-128),0.4)
+resourcePanel.BackgroundColor3=Color3.fromRGB(12,18,25)
+local resourceStroke=Instance.new("UIStroke")
+resourceStroke.Color=Color3.fromRGB(92,109,124)
+resourceStroke.Transparency=0.45
+resourceStroke.Thickness=1
+resourceStroke.Parent=resourcePanel
 local switchText=makeText(screen,"SWITCH READY",UDim2.new(0,190,0,18),UDim2.new(0,14,1,-112),10,Color3.fromRGB(255,226,180))
+switchText.TextStrokeColor3=Color3.new(0,0,0)
+switchText.TextStrokeTransparency=0.15
 local switchBack=makePanel(screen,UDim2.new(0,176,0,6),UDim2.new(0,14,1,-91),0)
 local switchBar=Instance.new("Frame"); switchBar.Size=UDim2.fromScale(1,1); switchBar.BackgroundColor3=Color3.fromRGB(228,177,104); switchBar.BorderSizePixel=0; switchBar.Parent=switchBack; round(switchBar,5)
 local staminaText=makeText(screen,"STAMINA  100",UDim2.new(0,190,0,16),UDim2.new(0,14,1,-72),10,Color3.fromRGB(148,222,205))
+staminaText.TextStrokeColor3=Color3.new(0,0,0)
+staminaText.TextStrokeTransparency=0.15
 local staminaBack=makePanel(screen,UDim2.new(0,176,0,6),UDim2.new(0,14,1,-52),0)
 local staminaBar=Instance.new("Frame"); staminaBar.Size=UDim2.fromScale(1,1); staminaBar.BackgroundColor3=Color3.fromRGB(96,190,164); staminaBar.BorderSizePixel=0; staminaBar.Parent=staminaBack; round(staminaBar,5)
 
 local function applyDeviceLayout()
     if touchMode then
         actions.Position=UDim2.new(1,-317,1,-250)
+        resourcePanel.Position=UDim2.new(0,8,0,96)
         switchText.Position=UDim2.new(0,14,0,105)
         switchBack.Position=UDim2.new(0,14,0,124)
         staminaText.Position=UDim2.new(0,14,0,141)
@@ -739,6 +755,7 @@ local function applyDeviceLayout()
         actionTitle.Text="COMBAT"
     else
         actions.Position=UDim2.new(1,-317,1,-128)
+        resourcePanel.Position=UDim2.new(0,8,1,-128)
         switchText.Position=UDim2.new(0,14,1,-112)
         switchBack.Position=UDim2.new(0,14,1,-91)
         staminaText.Position=UDim2.new(0,14,1,-72)
@@ -959,12 +976,8 @@ for _,d in ipairs(WAVE_DATA[1][1]) do table.insert(state.Enemies,makeEnemy(d,fal
 updateObjective()
 showMessage("ZONE 1  ·  START",1.5)
 
-local function updatePreferredInput()
-    touchMode=UserInputService.PreferredInput==Enum.PreferredInput.Touch
-    applyDeviceLayout()
-end
-pcall(updatePreferredInput)
-UIS:GetPropertyChangedSignal("PreferredInput"):Connect(updatePreferredInput)
+-- TouchEnabled is available in older Studio runtimes and on mobile clients.
+-- PreferredInput is intentionally avoided because it is unavailable in some Studio builds.
 
 -- Contextual actions: keyboard/mouse and gamepad; touch uses the styled buttons above.
 local last=os.clock()
