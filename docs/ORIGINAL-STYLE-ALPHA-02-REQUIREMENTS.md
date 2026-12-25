@@ -45,6 +45,7 @@
 
 ## Alpha 0.2 technical boundary
 - Local client-side combat simulation for solo playtesting only.
-- The Roblox avatar is hidden locally and acts as the input proxy, preserving native touch thumbstick and Jump controls.
-- Exactly one custom visible fighter model is instantiated for the selected character.
+- The player's actual `player.Character` is the active visible and controllable fighter. It is not hidden and no detached display model or invisible movement proxy exists.
+- Character switching changes the appearance on that same Humanoid Character; placeholder hair and armor pieces are welded directly to body parts so they follow the rig's animation and physics.
+- Roblox's native Humanoid controls preserve PC movement and mobile thumbstick/Jump.
 - No multiplayer/PvP authority, server validation, persistent progression or monetization.
