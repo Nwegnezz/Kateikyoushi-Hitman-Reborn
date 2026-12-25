@@ -708,6 +708,9 @@ local ultimateText=makeText(actions,"ULT  0%",UDim2.new(0,90,0,15),UDim2.new(0,8
 local switchText=makeText(screen,"SWITCH READY",UDim2.new(0,190,0,18),UDim2.new(0,14,1,-112),10,Color3.fromRGB(255,226,180))
 local switchBack=makePanel(screen,UDim2.new(0,176,0,6),UDim2.new(0,14,1,-91),0)
 local switchBar=Instance.new("Frame"); switchBar.Size=UDim2.fromScale(1,1); switchBar.BackgroundColor3=Color3.fromRGB(228,177,104); switchBar.BorderSizePixel=0; switchBar.Parent=switchBack; round(switchBar,5)
+local staminaText=makeText(screen,"STAMINA  100",UDim2.new(0,190,0,16),UDim2.new(0,14,1,-72),10,Color3.fromRGB(148,222,205))
+local staminaBack=makePanel(screen,UDim2.new(0,176,0,6),UDim2.new(0,14,1,-52),0)
+local staminaBar=Instance.new("Frame"); staminaBar.Size=UDim2.fromScale(1,1); staminaBar.BackgroundColor3=Color3.fromRGB(96,190,164); staminaBar.BorderSizePixel=0; staminaBar.Parent=staminaBack; round(staminaBar,5)
 
 local resultPanel=makePanel(screen,UDim2.new(0,360,0,145),UDim2.new(0.5,-180,0.5,-72),0.05)
 resultPanel.Visible=false
@@ -717,7 +720,7 @@ makeButton(resultPanel,"RESTART STAGE",UDim2.new(0,160,0,38),UDim2.new(0.5,-80,0
     for _,enemy in ipairs(state.Enemies) do if enemy.Model and enemy.Model.Parent then enemy.Model:Destroy() end end
     for i,m in ipairs(members) do m.HP=DEFINITIONS[i].MaxHP; m.Mana=C.ManaMax; m.Ultimate=0; m.SkillCD={0,0,0} end
     state.Zone=1; state.Wave=1; state.GateOpen=false; state.ZoneMinX=-48; state.ZoneMaxX=34; state.ZoneStartX=-40; state.GateX=34
-    state.SwitchCD=0; state.Combo=0; state.ComboMastery=0; state.Stamina=C.StaminaMax; state.Potions=3; state.Won=false; state.Lost=false; state.Transitioning=false
+    state.SwitchCD=0; state.Combo=0; state.ComboUntil=0; state.ComboMastery=0; state.AttackHeld=false; state.AttackTimer=0; state.DashUntil=0; state.PerfectTarget=nil; state.Stamina=C.StaminaMax; state.Potions=3; state.Won=false; state.Lost=false; state.Transitioning=false
     state.Root.CFrame=CFrame.new(-40,state.Root.Position.Y,0)
     if gateMarker then gateMarker:Destroy(); gateMarker=nil end
     setVisibleFighter(1)
@@ -868,6 +871,8 @@ local function updateHUD()
     ultimateText.Text="ULT  "..math.floor(active.Ultimate).."%"
     switchText.Text=state.SwitchCD>0 and ("SWITCH  "..string.format("%.1f",state.SwitchCD).."s") or "SWITCH READY"
     switchBar.Size=UDim2.new(math.clamp(1-state.SwitchCD/C.SwitchCooldown,0,1),0,1,0)
+    staminaText.Text="STAMINA  "..math.floor(state.Stamina).."/"..C.StaminaMax
+    staminaBar.Size=UDim2.new(math.clamp(state.Stamina/C.StaminaMax,0,1),0,1,0)
     messageLabel.Text=os.clock()<state.MessageUntil and state.Message or ""
     skill1.Text=touchMode and "SKILL 1" or ("SKILL 1  Q\n"..(active.SkillCD[1]>0 and string.format("%.1fs",active.SkillCD[1]) or "READY"))
     skill2.Text=touchMode and "SKILL 2" or ("SKILL 2  E\n"..(active.SkillCD[2]>0 and string.format("%.1fs",active.SkillCD[2]) or "READY"))
