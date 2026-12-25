@@ -23,6 +23,7 @@
 - Perfect Dodge is triggered by Dash in the final telegraph window.
 - Ultimate requires a full gauge; gauge increases from attacks, skills and received damage.
 - Auto-target nearest enemy.
+- Difficulty modes: Normal and Challenge, selected from a compact Objective HUD control.
 - HUD: current character HP, Mana, Ultimate, three skill icons/cooldowns, party portraits/HP, switch cooldown, objective, enemy/boss HP.
 - PC HUD shows input labels and no virtual joystick.
 - Mobile uses Roblox native movement thumbstick and Jump plus in-game action touch buttons.
