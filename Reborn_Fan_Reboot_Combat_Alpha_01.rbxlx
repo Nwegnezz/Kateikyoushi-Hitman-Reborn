@@ -15,6 +15,7 @@ local player = Players.LocalPlayer
 local guiParent = player:WaitForChild("PlayerGui")
 
 local CFG = {SwitchCD=4, DodgeCost=30, StaminaRegen=18, MoveSpeed=22, AttackRange=19, ComboWindow=1.1}
+local TACTICS = {"Balanced", "Aggressive", "Defensive", "Support", "Focus Target"}
 local DEFS = {
     {Name="Flame Striker",Role="Striker",Element="Fire",Color=Color3.fromRGB(232,126,65),Skills={{"Blaze Cut",4,82},{"Flame Burst",8,125,"AoE"},{"Phoenix Rise",12,150,"Launch"}}},
     {Name="Volt Assault",Role="Assault",Element="Lightning",Color=Color3.fromRGB(87,190,226),Skills={{"Volt Jab",4,88},{"Recovery Spark",10,300,"Heal"},{"Thunder Field",12,132,"AoE"}}},
@@ -51,20 +52,20 @@ local function buildFighter(def,index,pos)
     local label=Instance.new("TextLabel"); label.Size=UDim2.fromScale(1,1); label.BackgroundTransparency=1; label.Text=def.Name; label.TextColor3=Color3.new(1,1,1); label.TextStrokeTransparency=.3; label.Font=Enum.Font.GothamBold; label.TextSize=13; label.Parent=tag
     return m
 end
-local function buildEnemy(name,pos,hp,color,boss,element)
+local function buildEnemy(name,pos,hp,color,boss,element,weakElement)
     local m=Instance.new("Model"); m.Name=name; m.Parent=world
     local root=part(m,"Root",Vector3.new(1,1,1),pos,color); root.Transparency=1; m.PrimaryPart=root
     part(m,"Body",boss and Vector3.new(5,6,3) or Vector3.new(3.4,4.4,2.2),pos+Vector3.new(0,boss and 3.5 or 2.9,0),color,Enum.Material.Metal)
     part(m,"Head",boss and Vector3.new(2.7,2.7,2.7) or Vector3.new(2,2,2),pos+Vector3.new(0,boss and 7.5 or 5.8,0),Color3.fromRGB(196,174,159),Enum.Material.Metal,Enum.PartType.Ball)
     part(m,"Core",Vector3.new(1.2,1.2,.4),pos+Vector3.new(0,3.2,1.3),Color3.fromRGB(255,215,112),Enum.Material.Neon)
-    return {Model=m,Name=name,HP=hp,Max=hp,Break=0,NextAttack=3.5,Telegraph=0,Stagger=0,Weak=0,Element=element,Boss=boss,Phase=1,WeakCycle=8}
+    return {Model=m,Name=name,HP=hp,Max=hp,Break=0,NextAttack=3.5,Telegraph=0,Stagger=0,Weak=0,Element=element,WeakElement=weakElement,Boss=boss,Phase=1,WeakCycle=8}
 end
 local team={}
 for i,d in ipairs(DEFS) do team[i]={Def=d,Model=buildFighter(d,i,Vector3.new(-24-(i-1)*3,0,(i-2)*2.5)),HP=1000,Energy=0,CD={0,0,0},Tactic="Balanced",UltMode=i==1 and "Manual" or "Auto",AI=.9+i*.3} end
 local enemies={
-    buildEnemy("Training Bot",Vector3.new(9,0,-1),420,Color3.fromRGB(167,103,78),false,"Fire"),
-    buildEnemy("Volt Drone",Vector3.new(19,0,2.5),480,Color3.fromRGB(75,123,163),false,"Lightning"),
-    buildEnemy("Arena Boss",Vector3.new(32,0,0),1800,Color3.fromRGB(132,76,83),true,"Earth"),
+    buildEnemy("Training Bot",Vector3.new(9,0,-1),420,Color3.fromRGB(167,103,78),false,"Fire","Lightning"),
+    buildEnemy("Volt Drone",Vector3.new(19,0,2.5),480,Color3.fromRGB(75,123,163),false,"Lightning","Earth"),
+    buildEnemy("Arena Boss",Vector3.new(32,0,0),1800,Color3.fromRGB(132,76,83),true,"Earth","Fire"),
 }
 local S={Active=1,X=-24,Z=0,Move=Vector2.zero,Stamina=100,Potions=3,SwitchCD=0,Combo=0,ComboUntil=0,Hits=0,Pair=false,Invul=0,Perfect=0,Mode="NORMAL",Lock=nil,Won=false,Lost=false}
 local logData={}
@@ -104,11 +105,12 @@ local function hit(e,amount,label,brk,launch)
     if not e or e.HP<=0 then return end
     local c=team[S.Active]; local d=amount
     if e.Weak>0 then d*=1.65 end
-    if c.Def.Element==e.Element then d*=1.2 end
+    if c.Def.Element==e.WeakElement then d*=1.35 end
     if e.Stagger>0 then d*=1.2 end
     d=math.floor(d); e.HP=math.max(0,e.HP-d); e.Break=math.min(100,e.Break+(brk or 10)); c.Energy=math.min(100,c.Energy+8)
     effect(e.Model:GetPivot().Position+Vector3.new(0,4,0),c.Def.Color)
     if launch then e.Model:PivotTo(e.Model:GetPivot()+Vector3.new(0,2,0)) end
+    if string.find(label,"COMBO 4") or string.find(label,"CHAIN SWITCH") then e.Model:PivotTo(e.Model:GetPivot()+Vector3.new(2,0,0)) end
     if e.Break>=100 then e.Stagger=2; e.Break=35; log(e.Name.." GUARD BREAK — STAGGER!") end
     if e.Boss then local r=e.HP/e.Max; e.Phase=r<.25 and 3 or r<.6 and 2 or 1 end
     log(c.Def.Name.." · "..label.." · -"..d.." → "..e.Name)
@@ -117,11 +119,12 @@ end
 local function hitAll(n,label)
     for _,e in ipairs(alive()) do hit(e,n,label,35,true) end
 end
-local function switchTo(i)
-    if i==S.Active or i<1 or i>3 or S.SwitchCD>0 or S.Won or S.Lost then return end
+local function switchTo(i,forced)
+    if i==S.Active or i<1 or i>3 or (S.SwitchCD>0 and not forced) or S.Won or S.Lost then return end
     if team[i].HP<=0 then log("That character is KO."); return end
     local previous=team[S.Active]; local chain=os.clock()<S.ComboUntil and S.Combo>0
-    S.Active=i; S.SwitchCD=CFG.SwitchCD; S.Combo=chain and S.Combo+1 or 0
+    S.Active=i; S.SwitchCD=forced and S.SwitchCD or CFG.SwitchCD; S.Combo=chain and S.Combo+1 or 0
+    effect(team[i].Model:GetPivot().Position+Vector3.new(0,4,0),team[i].Def.Color)
     local e=target(); if e then hit(e,chain and 112 or 68,chain and "CHAIN SWITCH ATTACK" or "UNIQUE SWITCH ATTACK",23,chain) end
     if chain then S.ComboUntil=os.clock()+CFG.ComboWindow; log("ANIMATION CANCEL · CHAIN COMBO!") end
     log(previous.Def.Name.." → "..team[i].Def.Name.." · ACTION SWITCH")
@@ -213,6 +216,22 @@ local function hold(text,x,y,vec)
     b.InputEnded:Connect(function(inp) if inp.UserInputType==Enum.UserInputType.Touch or inp.UserInputType==Enum.UserInputType.MouseButton1 then if moving==vec then moving=Vector2.zero end end end)
 end
 hold("◀",7,44,Vector2.new(-1,0)); hold("▶",121,44,Vector2.new(1,0)); hold("▲",64,24,Vector2.new(0,-1)); hold("▼",64,64,Vector2.new(0,1))
+local aiPanel=frame(gui,UDim2.new(0,320,0,126),UDim2.new(0,10,0,225))
+label(aiPanel,"TACTICAL AI · INDIVIDUAL SETTINGS",UDim2.new(1,-12,0,18),UDim2.new(0,7,0,3),Color3.fromRGB(234,194,132),10)
+local tacticButtons,ultButtons={},{}
+for i=1,3 do
+    tacticButtons[i]=button(aiPanel,"C"..i.." · "..team[i].Tactic,UDim2.new(0,190,0,27),UDim2.new(0,6,0,23+(i-1)*32),function()
+        local current=table.find(TACTICS,team[i].Tactic) or 1
+        team[i].Tactic=TACTICS[current%#TACTICS+1]
+        tacticButtons[i].Text="C"..i.." · "..team[i].Tactic
+        log(team[i].Def.Name.." AI tactic: "..team[i].Tactic)
+    end)
+    ultButtons[i]=button(aiPanel,"ULT: "..team[i].UltMode,UDim2.new(0,110,0,27),UDim2.new(0,202,0,23+(i-1)*32),function()
+        team[i].UltMode=team[i].UltMode=="Auto" and "Manual" or "Auto"
+        ultButtons[i].Text="ULT: "..team[i].UltMode
+        log(team[i].Def.Name.." Ultimate: "..team[i].UltMode)
+    end)
+end
 local switches=frame(gui,UDim2.new(0,260,0,55),UDim2.new(0,210,1,-65))
 local switchBtns={}
 for i=1,3 do switchBtns[i]=button(switches,"SWITCH "..i,UDim2.new(0,80,0,38),UDim2.new(0,5+(i-1)*85,0,8),function() switchTo(i) end,DEFS[i].Color) end
@@ -279,14 +298,14 @@ local function updateEnemies(dt)
         if e.Boss then e.WeakCycle-=dt; if e.WeakCycle<=0 then e.Weak=2.4; e.WeakCycle=8; log("BOSS WEAK POINT EXPOSED!") end end
         e.NextAttack-=dt
         if e.NextAttack<=0 and e.Telegraph<=0 then
-            e.Telegraph=.82; e.NextAttack=S.Mode=="CHALLENGE" and 3.1 or (e.Boss and 5 or 6.2)
+            e.Telegraph=.82; e.NextAttack=S.Mode=="CHALLENGE" and 3.1 or (e.Boss and (e.Phase>=3 and 3.1 or e.Phase==2 and 4 or 5) or 6.2)
             effect(e.Model:GetPivot().Position+Vector3.new(0,4,0),Color3.fromRGB(232,95,83)); log(e.Name.." is preparing an attack!")
         elseif e.Telegraph>0 then
             e.Telegraph-=dt
             if e.Telegraph<=0 then
                 local c=team[S.Active]
                 if os.clock()<S.Invul then if os.clock()<S.Perfect then log("PERFECT DODGE · COUNTER WINDOW!") end
-                elseif c.HP>0 then local n=(e.Boss and 105 or 52)*(S.Mode=="CHALLENGE" and 1.5 or 1); setHP(c,c.HP-n); log(e.Name.." hit "..c.Def.Name.." for "..math.floor(n)) end
+                elseif c.HP>0 then local base=e.Boss and (e.Phase>=3 and 150 or e.Phase==2 and 125 or 105) or 52; local n=base*(S.Mode=="CHALLENGE" and 1.5 or 1); setHP(c,c.HP-n); log(e.Name.." hit "..c.Def.Name.." for "..math.floor(n)) end
             end
         end
     end
@@ -297,8 +316,12 @@ local function updateAI(dt)
             m.AI-=dt
             if m.AI<=0 then
                 m.AI=m.Tactic=="Aggressive" and .72 or m.Tactic=="Defensive" and 1.9 or m.Tactic=="Support" and 1.55 or 1.15
-                local e=target()
-                if e then local old=S.Active; S.Active=i; hit(e,m.Tactic=="Aggressive" and 29 or 18,"TACTICAL AI",7,false); S.Active=old end
+                if m.Tactic=="Support" then
+                    local lowest; for _,ally in ipairs(team) do if ally.HP>0 and (not lowest or ally.HP<lowest.HP) then lowest=ally end end
+                    if lowest and lowest.HP<850 then local before=lowest.HP; lowest.HP=math.min(1000,lowest.HP+55); log(m.Def.Name.." AI SUPPORT · +"..math.floor(lowest.HP-before).." HP") end
+                else
+                    local e=target(); if e then local old=S.Active; S.Active=i; hit(e,m.Tactic=="Aggressive" and 29 or m.Tactic=="Defensive" and 12 or 18,"TACTICAL AI",7,false); S.Active=old end
+                end
                 if m.UltMode=="Auto" and m.Energy>=100 then local old=S.Active; S.Active=i; ultimate(); S.Active=old end
             end
         end
@@ -313,7 +336,7 @@ RunService.RenderStepped:Connect(function()
         for _,m in ipairs(team) do for j=1,3 do m.CD[j]=math.max(0,m.CD[j]-dt) end end
         if now>S.ComboUntil then S.Combo=0 end
         if team[S.Active].HP<=0 then
-            for i,m in ipairs(team) do if m.HP>0 then switchTo(i); break end end
+            for i,m in ipairs(team) do if m.HP>0 then switchTo(i,true); break end end
             if team[1].HP<=0 and team[2].HP<=0 and team[3].HP<=0 then S.Lost=true; log("TEAM KO — RESTART THE EXPERIENCE TO RETRY") end
         end
         moveModels(); updateEnemies(dt); updateAI(dt)
