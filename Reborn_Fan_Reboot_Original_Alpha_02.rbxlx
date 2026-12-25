@@ -991,7 +991,7 @@ RunService.RenderStepped:Connect(function()
         updateEnemies(dt)
         if #liveEnemies()==0 and state.Zone<3 then progressWave() end
         enterGate()
-        local focus=state.Root.Position+Vector3.new(0,1.8,0)
+        local focus=Vector3.new(state.Root.Position.X,4,0)
         local camera=workspace.CurrentCamera
         camera.CameraType=Enum.CameraType.Scriptable
         camera.FieldOfView=48
