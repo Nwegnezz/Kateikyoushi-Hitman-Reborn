@@ -32,6 +32,8 @@ Single-player Roblox action RPG prototype. Developed in Roblox Studio on PC; des
 - Roblox built-in Jump button controls jumping.
 - The in-game action cluster provides Attack, three Skills, Dash, Ultimate, Items and the three character portraits.
 - The custom visible fighter follows an invisible Roblox character used as the native input/movement proxy. Only the selected fighter model is visible in the arena.
+- The front depth boundary is an invisible collision barrier so it cannot cover the fight camera. Switch/Stamina indicators sit on a translucent dark panel for contrast.
+- Device layout uses `UserInputService.TouchEnabled`; it does not depend on `Enum.PreferredInput`, which is unavailable in some Studio runtime builds.
 
 ## Alpha 0.2 gameplay
 - Immediate entry into combat; no main menu.
