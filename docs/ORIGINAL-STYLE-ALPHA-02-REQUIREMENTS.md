@@ -38,6 +38,10 @@
 - Cooldowns and combat numbers are tuning values for playtesting.
 - Generic placeholder characters and assets are used until authorized IP assets or commissioned original assets are available.
 
+- Front depth boundary is invisible but remains a collision boundary; it must not occlude the side-view camera.
+- Switch and Stamina status use a translucent dark backing panel for legibility.
+- Input device layout uses TouchEnabled rather than Enum.PreferredInput for broader Studio runtime compatibility.
+
 ## Alpha 0.2 technical boundary
 - Local client-side combat simulation for solo playtesting only.
 - The Roblox avatar is hidden locally and acts as the input proxy, preserving native touch thumbstick and Jump controls.
