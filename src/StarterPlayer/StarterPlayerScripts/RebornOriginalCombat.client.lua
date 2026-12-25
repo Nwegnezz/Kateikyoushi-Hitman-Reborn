@@ -8,8 +8,21 @@ local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local StarterGui = game:GetService("StarterGui")
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
+
+-- The default Roblox PlayerList can overlap the custom Enemy/Boss HP panel.
+-- Hide only PlayerList; leave the Roblox top bar and mobile navigation untouched.
+task.spawn(function()
+    for _ = 1, 12 do
+        local ok = pcall(function()
+            StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false)
+        end)
+        if ok then break end
+        task.wait(0.25)
+    end
+end)
 
 local C = {
     SwitchCooldown = 4,
