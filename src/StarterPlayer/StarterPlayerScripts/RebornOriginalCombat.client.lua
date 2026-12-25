@@ -922,29 +922,6 @@ pcall(updatePreferredInput)
 UIS:GetPropertyChangedSignal("PreferredInput"):Connect(updatePreferredInput)
 
 -- Contextual actions: keyboard/mouse and gamepad; touch uses the styled buttons above.
-UIS.InputBegan:Connect(function(input,processed)
-    if processed then return end
-    if input.UserInputType==Enum.UserInputType.MouseButton1 then
-        state.AttackHeld=true; normalAttack(); return
-    end
-    if input.KeyCode==Enum.KeyCode.Q then skill(1)
-    elseif input.KeyCode==Enum.KeyCode.E then skill(2)
-    elseif input.KeyCode==Enum.KeyCode.R then skill(3)
-    elseif input.KeyCode==Enum.KeyCode.LeftShift or input.KeyCode==Enum.KeyCode.RightShift or input.KeyCode==Enum.KeyCode.ButtonL2 then dash()
-    elseif input.KeyCode==Enum.KeyCode.F or input.KeyCode==Enum.KeyCode.ButtonR1 then ultimate()
-    elseif input.KeyCode==Enum.KeyCode.H then potion()
-    elseif input.KeyCode==Enum.KeyCode.One or input.KeyCode==Enum.KeyCode.DPadLeft then switchCharacter(1,false)
-    elseif input.KeyCode==Enum.KeyCode.Two or input.KeyCode==Enum.KeyCode.DPadUp then switchCharacter(2,false)
-    elseif input.KeyCode==Enum.KeyCode.Three or input.KeyCode==Enum.KeyCode.DPadRight then switchCharacter(3,false)
-    elseif input.KeyCode==Enum.KeyCode.ButtonX then skill(1)
-    elseif input.KeyCode==Enum.KeyCode.ButtonY then skill(2)
-    elseif input.KeyCode==Enum.KeyCode.ButtonB then skill(3)
-    elseif input.KeyCode==Enum.KeyCode.ButtonR2 then state.AttackHeld=true; normalAttack() end
-end)
-UIS.InputEnded:Connect(function(input)
-    if input.UserInputType==Enum.UserInputType.MouseButton1 or input.KeyCode==Enum.KeyCode.ButtonR2 then state.AttackHeld=false end
-end)
-
 local last=os.clock()
 local hudTimer=0
 RunService.RenderStepped:Connect(function()
