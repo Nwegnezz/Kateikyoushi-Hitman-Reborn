@@ -7,7 +7,7 @@
       "$className": "StarterPlayer",
       "StarterPlayerScripts": {
         "$className": "StarterPlayerScripts",
-        "RebornCombat": { "$path": "src/StarterPlayer/StarterPlayerScripts/RebornCombat.client.lua" }
+        "RebornOriginalCombat": { "$path": "src/StarterPlayer/StarterPlayerScripts/RebornOriginalCombat.client.lua" }
       }
     }
   }

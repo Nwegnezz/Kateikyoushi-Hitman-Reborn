@@ -1,54 +1,61 @@
-# Reborn Fan Reboot — Roblox Combat Alpha
+# Reborn Fan Reboot — Original-Style Combat Alpha 0.2
 
-This repository now targets Roblox Studio. The first build is a local, single-player 2.5D side-view combat prototype using original placeholder characters and geometry.
+## Direction
+Single-player Roblox action RPG prototype. Developed in Roblox Studio on PC; designed to be playtested in a private Roblox Experience on PC and mobile devices from the first test.
 
-## Open and play (no Rojo required)
-
-1. Download Reborn_Fan_Reboot_Combat_Alpha_01.rbxlx from this repository.
+## Open locally in Roblox Studio
+1. Download `Reborn_Fan_Reboot_Original_Alpha_02.rbxlx`.
 2. Open Roblox Studio.
-3. Choose File → Open from File... and select the downloaded .rbxlx.
-4. Press Play (F5) in Studio.
-5. Test the combat loop using the controls below.
+3. Select **File → Open from File...** and choose the downloaded place.
+4. Press **Play (F5)**.
 
-## Controls
+## Publish a private test experience
+1. In Studio, select **File → Publish to Roblox**.
+2. Create a new experience or publish to an existing private test experience.
+3. Keep the experience private. New experiences are private to the creator by default unless you explicitly release or grant access.
+4. Open the private experience from Roblox Player on PC and mobile. Configure access through Creator Dashboard for any additional testers.
 
-| Action | Keyboard | On-screen |
-|---|---|---|
-| Move | A / D or arrows | Direction pad |
-| Change depth lane | W / S or up/down arrows | Up / Down |
-| Normal attack / tap combo | J | ATTACK |
-| Active skills 1–3 | K / L / O | SKILL 1–3 |
-| Dodge / Perfect Dodge | R | DODGE |
-| Ultimate | U | ULTIMATE |
-| Contextual Pair Combo | P | PAIR |
-| Cycle target lock | T | LOCK |
-| Healing potion | H | POTION |
-| Switch character | 1 / 2 / 3 | SWITCH 1–3 |
+## PC controls
+| Action | Input |
+|---|---|
+| Move / depth | WASD |
+| Normal attack | Left Mouse Button (tap or hold) |
+| Skill 1 / 2 / 3 | Q / E / R |
+| Dash | Left Shift |
+| Jump | Space (native Roblox character control) |
+| Ultimate | F |
+| Switch character 1 / 2 / 3 | 1 / 2 / 3 |
+| Recovery item | H |
 
-## Alpha 0.1 features
+## Mobile controls
+- Roblox built-in virtual thumbstick controls movement.
+- Roblox built-in Jump button controls jumping.
+- The in-game action cluster provides Attack, three Skills, Dash, Ultimate, Items and the three character portraits.
+- The custom visible fighter follows an invisible Roblox character used as the native input/movement proxy. Only the selected fighter model is visible in the arena.
 
-- 2.5D arena and side-view camera.
-- Three original placeholder party members with separate HP and KO states.
-- Tap combo with progressive stages and a finisher.
-- Action Switch with unique entry damage, chain continuation, animation-cancel direction, and shared 4-second cooldown.
-- Three character-specific active skills with independent cooldowns.
-- Character-specific Ultimate with full-energy requirement and area damage.
-- Inactive companions perform simple Tactical AI attacks.
-- Dodge, perfect-dodge window, stamina, healing skills, and starter potions.
-- Auto target and manual target cycling.
-- Enemy stagger, break gauge, launch, elemental bonus, weak points, and boss phases.
-- Normal and Challenge damage tuning.
+## Alpha 0.2 gameplay
+- Immediate entry into combat; no main menu.
+- Bounded 2.5D side-view arena.
+- Zone 1: two enemy waves.
+- Zone 2: two enemy waves.
+- Boss Room: one boss with three health-based phases.
+- After each zone is cleared, an arrow points to the exit gate; move to the gate to enter the next area.
+- Exactly one custom team fighter model appears in the arena. Reserve members are represented by HUD portraits only until switched in.
+- Unique Switch Attack and shared 4-second cooldown.
+- Tap attack combo; holding attack repeats at the normal attack cadence.
+- Mana is per character: 100 maximum, regenerates 5/sec while active, +3 for each successful normal attack hit.
+- Skill Mana costs: 25 / 30 / 40. Skill cooldowns are independent.
+- Stamina is shared: 100 maximum, regenerates 15/sec, Dash costs 25.
+- Dash can trigger Perfect Dodge when timed in the final enemy telegraph window.
+- Jump uses Roblox native character jump and avoids sweep attacks.
+- Ultimate energy increases from normal attacks, skill use and taking damage.
+- Auto-target nearest enemy.
+- Separate HP for each team member. KO automatically switches to the next living member; all three KO causes Game Over.
+- Recovery item and character healing skills.
+- Alpha enemy mechanics: Stagger, Knockback, Launch, and Boss Phase only. No Break Gauge, Weak Point or Elemental Weakness.
 
-## Important implementation boundary
+## Technical boundary
+This is a client-side single-player prototype for owner playtesting. It is not ready for public multiplayer, PvP, persistent progression or exploit-resistant release. Before public multiplayer release, combat authority, hit validation, health, cooldowns and rewards must move to server-side scripts and RemoteEvents validated by the server.
 
-Alpha 0.1 is a **client-side local playtest prototype**. Its combat state runs in a LocalScript so the owner can try the loop immediately in Studio. It is not ready for public multiplayer, competitive PvP, persistent progression, or exploit-resistant release. Before those features, combat authority, validation, cooldowns, health, and rewards must move to server-side scripts with validated RemoteEvents.
-
-## Source
-
-- default.project.json — Rojo project mapping.
-- src/StarterPlayer/StarterPlayerScripts/RebornCombat.client.lua — playable prototype source.
-- docs/COMBAT-REQUIREMENTS.md — requirements carried into this Roblox prototype.
-
-## IP and asset policy
-
-This prototype uses only generic shapes, colors, and placeholder names created for this project. Do not import original-game code, extracted assets, music, artwork, or copyrighted character assets unless the relevant rights holder has granted permission. Non-commercial fan status does not automatically grant permission.
+## IP and assets
+This prototype uses generic original placeholder character designs, names, geometry and effects only. It does not include extracted assets, code, artwork, music, character models or other proprietary resources from the retired game. A fan project, even without monetization, does not automatically receive permission to use the Reborn IP.
