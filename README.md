@@ -39,6 +39,7 @@ Single-player Roblox action RPG prototype. Developed in Roblox Studio on PC; des
 - Zone 1: two enemy waves.
 - Zone 2: two enemy waves.
 - Boss Room: one boss with three health-based phases.
+- Normal / Challenge difficulty can be switched using the small control in the Objective HUD.
 - After each zone is cleared, an arrow points to the exit gate; move to the gate to enter the next area.
 - Exactly one custom team fighter model appears in the arena. Reserve members are represented by HUD portraits only until switched in.
 - Unique Switch Attack and shared 4-second cooldown.
