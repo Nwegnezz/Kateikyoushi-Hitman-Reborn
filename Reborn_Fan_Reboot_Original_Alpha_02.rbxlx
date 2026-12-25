@@ -1,10 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="4">
-<Item class="DataModel" referent="RBX0000"><Properties><string name="Name">Reborn Fan Reboot</string></Properties>
+<External>null</External>
+<External>nil</External>
 <Item class="Workspace" referent="RBX0001"><Properties><string name="Name">Workspace</string></Properties></Item>
-<Item class="ReplicatedStorage" referent="RBX0002"><Properties><string name="Name">ReplicatedStorage</string></Properties></Item>
-<Item class="ServerScriptService" referent="RBX0003"><Properties><string name="Name">ServerScriptService</string></Properties></Item>
-<Item class="StarterPlayer" referent="RBX0004"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX0005"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX0006"><Properties><string name="Name">RebornOriginalCombat</string><ProtectedString name="Source"><![CDATA[--!strict
+<Item class="Players" referent="RBX0002"><Properties><string name="Name">Players</string></Properties></Item>
+<Item class="Lighting" referent="RBX0003"><Properties><string name="Name">Lighting</string></Properties></Item>
+<Item class="ReplicatedStorage" referent="RBX0004"><Properties><string name="Name">ReplicatedStorage</string></Properties></Item>
+<Item class="ServerScriptService" referent="RBX0005"><Properties><string name="Name">ServerScriptService</string></Properties></Item>
+<Item class="ServerStorage" referent="RBX0007"><Properties><string name="Name">ServerStorage</string></Properties></Item>
+<Item class="StarterGui" referent="RBX0008"><Properties><string name="Name">StarterGui</string></Properties></Item>
+<Item class="StarterPack" referent="RBX0009"><Properties><string name="Name">StarterPack</string></Properties></Item>
+<Item class="StarterPlayer" referent="RBX0010"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX0011"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX0006"><Properties><string name="Name">RebornOriginalCombat</string><ProtectedString name="Source"><![CDATA[--!strict
 -- Reborn Fan Reboot | Original-Style Combat Alpha 0.2
 -- Solo, client-side playtest. The Roblox avatar is hidden and used only as a native
 -- movement/jump input proxy. Exactly one custom team-fighter model is rendered.
@@ -1014,6 +1020,7 @@ RunService.RenderStepped:Connect(function()
     end
 end)
 ]]></ProtectedString></Properties></Item></Item></Item>
-<Item class="Lighting" referent="RBX0007"><Properties><string name="Name">Lighting</string></Properties></Item>
-</Item>
+<Item class="Teams" referent="RBX0012"><Properties><string name="Name">Teams</string></Properties></Item>
+<Item class="SoundService" referent="RBX0013"><Properties><string name="Name">SoundService</string></Properties></Item>
+<Item class="TextChatService" referent="RBX0014"><Properties><string name="Name">TextChatService</string></Properties></Item>
 </roblox>
