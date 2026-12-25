@@ -1,0 +1,14 @@
+{
+  "name": "RebornFanReboot",
+  "tree": {
+    "$className": "DataModel",
+    "Workspace": { "$className": "Workspace" },
+    "StarterPlayer": {
+      "$className": "StarterPlayer",
+      "StarterPlayerScripts": {
+        "$className": "StarterPlayerScripts",
+        "RebornOriginalCombat": { "$path": "src/StarterPlayer/StarterPlayerScripts/RebornOriginalCombat.client.lua" }
+      }
+    }
+  }
+}
