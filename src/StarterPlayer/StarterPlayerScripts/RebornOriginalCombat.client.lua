@@ -133,104 +133,181 @@ local function showMessage(value,duration)
     state.MessageUntil=os.clock()+(duration or 1.5)
 end
 
--- Keep Roblox's native controls alive. The default avatar is hidden locally and
--- follows Roblox's built-in thumbstick/WASD/jump, acting only as an input proxy.
-local function hideProxy(character)
+-- The player-controlled Roblox Character IS the active Reborn fighter.
+-- No hidden proxy and no detached display model are used in this version.
+-- Switching updates the appearance on the same Humanoid character that receives input,
+-- movement, jump, physics, and animation. Character details are welded directly to body parts.
+
+local function removeAvatarExtras(character)
+    local oldDetails=character:FindFirstChild("RebornFighterDetails")
+    if oldDetails then oldDetails:Destroy() end
+    for _,child in ipairs(character:GetChildren()) do
+        if child:IsA("Accessory") or child:IsA("Shirt") or child:IsA("Pants") or child:IsA("ShirtGraphic") then
+            child:Destroy()
+        end
+    end
+end
+
+local function addWeldedDetail(character,folder,basePart,name,size,offset,color,material)
+    if not basePart then return nil end
+    local detail=Instance.new("Part")
+    detail.Name=name
+    detail.Size=size
+    detail.CFrame=basePart.CFrame*CFrame.new(offset)
+    detail.Color=color
+    detail.Material=material or Enum.Material.SmoothPlastic
+    detail.Anchored=false
+    detail.CanCollide=false
+    detail.CanTouch=false
+    detail.CanQuery=false
+    detail.Massless=true
+    detail.CastShadow=false
+    detail.Parent=folder
+    local weld=Instance.new("WeldConstraint")
+    weld.Part0=basePart
+    weld.Part1=detail
+    weld.Parent=detail
+    return detail
+end
+
+local function applyFighterAppearance(character,index)
+    local definition=DEFINITIONS[index]
+    removeAvatarExtras(character)
+
+    local bodyColors=character:FindFirstChildOfClass("BodyColors")
+    if not bodyColors then
+        bodyColors=Instance.new("BodyColors")
+        bodyColors.Parent=character
+    end
+    local skin=Color3.fromRGB(232,190,158)
+    local dark=Color3.fromRGB(29,34,42)
+    bodyColors.HeadColor3=skin
+    bodyColors.TorsoColor3=definition.Color
+    bodyColors.LeftArmColor3=definition.Color
+    bodyColors.RightArmColor3=definition.Color
+    bodyColors.LeftLegColor3=dark
+    bodyColors.RightLegColor3=dark
+
+    -- Apply color directly as a fallback for custom avatar bodies without BodyColors support.
+    for _,object in ipairs(character:GetChildren()) do
+        if object:IsA("BasePart") then
+            if object.Name=="Head" then object.Color=skin
+            elseif string.find(object.Name,"Torso") or object.Name=="Torso" then object.Color=definition.Color
+            elseif string.find(object.Name,"Arm") then object.Color=definition.Color
+            elseif string.find(object.Name,"Leg") then object.Color=dark end
+        end
+    end
+
+    local details=Instance.new("Folder")
+    details.Name="RebornFighterDetails"
+    details.Parent=character
+    local head=character:FindFirstChild("Head")
+    local torso=character:FindFirstChild("UpperTorso") or character:FindFirstChild("Torso")
+    local lowerTorso=character:FindFirstChild("LowerTorso") or torso
+
+    -- Original placeholder styling: these parts are welded to the real avatar rig,
+    -- so they animate and move with the player instead of being a separate model.
+    if head then
+        addWeldedDetail(character,details,head,"FighterHairBase",Vector3.new(1.65,0.48,1.45),Vector3.new(0,0.7,0),definition.Accent,Enum.Material.SmoothPlastic)
+        addWeldedDetail(character,details,head,"FighterHairSpikeL",Vector3.new(0.52,0.85,0.65),Vector3.new(-0.48,1.0,0.05),definition.Accent,Enum.Material.Neon)
+        addWeldedDetail(character,details,head,"FighterHairSpikeR",Vector3.new(0.52,0.85,0.65),Vector3.new(0.48,1.0,0.05),definition.Accent,Enum.Material.Neon)
+        local nameTag=Instance.new("BillboardGui")
+        nameTag.Name="ActiveFighterName"
+        nameTag.Size=UDim2.fromOffset(190,28)
+        nameTag.StudsOffset=Vector3.new(0,2.1,0)
+        nameTag.AlwaysOnTop=true
+        nameTag.Adornee=head
+        nameTag.Parent=details
+        local nameLabel=Instance.new("TextLabel")
+        nameLabel.Size=UDim2.fromScale(1,1)
+        nameLabel.BackgroundTransparency=1
+        nameLabel.Text=definition.Name
+        nameLabel.TextColor3=Color3.new(1,1,1)
+        nameLabel.TextStrokeColor3=Color3.new(0,0,0)
+        nameLabel.TextStrokeTransparency=0.18
+        nameLabel.Font=Enum.Font.GothamBold
+        nameLabel.TextSize=13
+        nameLabel.Parent=nameTag
+    end
+
+    if torso then
+        addWeldedDetail(character,details,torso,"FighterChestPlate",Vector3.new(1.05,1.0,0.16),Vector3.new(0,0.05,-torso.Size.Z/2-0.07),definition.Accent,Enum.Material.Metal)
+        addWeldedDetail(character,details,torso,"FighterShoulderL",Vector3.new(0.68,0.5,1.05),Vector3.new(-0.72,0.52,0),definition.Color,Enum.Material.Metal)
+        addWeldedDetail(character,details,torso,"FighterShoulderR",Vector3.new(0.68,0.5,1.05),Vector3.new(0.72,0.52,0),definition.Color,Enum.Material.Metal)
+    end
+    if lowerTorso then
+        addWeldedDetail(character,details,lowerTorso,"FighterBelt",Vector3.new(1.9,0.22,1.05),Vector3.new(0,-0.46,0),definition.Accent,Enum.Material.Metal)
+    end
+end
+
+local function setupPlayableCharacter(character)
     state.Proxy=character
     local humanoid=character:WaitForChild("Humanoid")
     local root=character:WaitForChild("HumanoidRootPart")
-    state.Humanoid=humanoid; state.Root=root
+    state.Humanoid=humanoid
+    state.Root=root
     humanoid.WalkSpeed=19
     humanoid.UseJumpPower=true
     humanoid.JumpPower=48
     humanoid.AutoRotate=false
     humanoid.DisplayDistanceType=Enum.HumanoidDisplayDistanceType.None
     humanoid.HealthDisplayType=Enum.HumanoidHealthDisplayType.AlwaysOff
-    for _,d in ipairs(character:GetDescendants()) do
-        if d:IsA("BasePart") then d.LocalTransparencyModifier=1
-        elseif d:IsA("Decal") then d.Transparency=1
-        elseif d:IsA("BillboardGui") then d.Enabled=false end
-    end
-    root.CFrame=CFrame.new(state.ZoneStartX,3.1,0)
+    humanoid.BreakJointsOnDeath=false
+    humanoid.NameDisplayDistance=0
+    root.CFrame=CFrame.lookAt(
+        Vector3.new(state.ZoneStartX,math.max(root.Position.Y,3.1),0),
+        Vector3.new(state.ZoneStartX+1,math.max(root.Position.Y,3.1),0)
+    )
     state.GroundY=root.Position.Y
+    state.ActiveVisual=character
+    applyFighterAppearance(character,state.Active)
 end
+
 local firstCharacter=player.Character or player.CharacterAdded:Wait()
-hideProxy(firstCharacter)
+setupPlayableCharacter(firstCharacter)
 player.CharacterAdded:Connect(function(character)
-    task.wait(0.1)
-    hideProxy(character)
-    if state.ActiveVisual then state.ActiveVisual:Destroy(); state.ActiveVisual=nil end
+    task.wait(0.15)
+    setupPlayableCharacter(character)
 end)
 if UIS.TouchEnabled then
     pcall(function() playerGui.ScreenOrientation=Enum.ScreenOrientation.LandscapeSensor end)
 end
 
--- Character visuals are created only for the active slot. Reserve party members
--- exist as data and HUD portraits, not as world models.
-local function buildVisibleFighter(index)
-    local d=DEFINITIONS[index]
-    local model=Instance.new("Model")
-    model.Name="ActiveFighter_"..index
-    model.Parent=world
-    local pivot=part(model,"VisualPivot",Vector3.new(0.2,0.2,0.2),CFrame.new(),d.Color,nil,nil,1)
-    model.PrimaryPart=pivot
-    local body=part(model,"Torso",Vector3.new(2.35,2.9,1.25),CFrame.new(),d.Color)
-    local head=part(model,"Head",Vector3.new(1.55,1.55,1.45),CFrame.new(),Color3.fromRGB(238,205,180),nil,Enum.PartType.Ball)
-    local hair=part(model,"Hair",Vector3.new(1.8,0.72,1.6),CFrame.new(),d.Accent,Enum.Material.Neon)
-    local fringe=part(model,"Fringe",Vector3.new(1.7,0.35,0.8),CFrame.new(),d.Accent)
-    local armL=part(model,"ArmL",Vector3.new(0.72,2.45,0.8),CFrame.new(),d.Color)
-    local armR=part(model,"ArmR",Vector3.new(0.72,2.45,0.8),CFrame.new(),d.Color)
-    local legL=part(model,"LegL",Vector3.new(0.83,1.8,0.9),CFrame.new(),Color3.fromRGB(32,37,45))
-    local legR=part(model,"LegR",Vector3.new(0.83,1.8,0.9),CFrame.new(),Color3.fromRGB(32,37,45))
-    local belt=part(model,"Belt",Vector3.new(2.4,0.3,1.3),CFrame.new(),d.Accent)
-    local aura=part(model,"Aura",Vector3.new(0.18,0.18,4.3),CFrame.new(),d.Accent,Enum.Material.Neon,Enum.PartType.Cylinder,0.58)
-    local name=billboard(pivot,d.Name,Color3.new(1,1,1),190)
-    return {Model=model,Pivot=pivot,Body=body,Head=head,Hair=hair,Fringe=fringe,ArmL=armL,ArmR=armR,LegL=legL,LegR=legR,Belt=belt,Aura=aura,Name=name}
-end
-
 local function setVisibleFighter(index)
-    if state.ActiveVisual then state.ActiveVisual.Model:Destroy(); state.ActiveVisual=nil end
+    -- This is now a real character switch in the player's controlled Character,
+    -- not the creation/destruction of an unconnected visual Model.
+    if not state.Proxy or not state.Humanoid or not state.Root then
+        state.Active=index
+        return
+    end
     state.Active=index
-    state.ActiveVisual=buildVisibleFighter(index)
-    local rootPosition=state.Root and state.Root.Position or Vector3.new(state.ZoneStartX,3,0)
-    fx(rootPosition+Vector3.new(0,2,0),DEFINITIONS[index].Accent,3)
+    state.ActiveVisual=state.Proxy
+    applyFighterAppearance(state.Proxy,index)
+    fx(state.Root.Position+Vector3.new(0,2,0),DEFINITIONS[index].Accent,3)
 end
 
-local function updateVisibleFighter(now)
-    if not state.ActiveVisual or not state.Root then return end
-    local rig=state.ActiveVisual
-    local rootPosition=state.Root.Position
+local function updateVisibleFighter()
+    if not state.Proxy or not state.Root then return end
     local closest,bestDistance
     for _,enemy in ipairs(state.Enemies) do
-        if enemy.HP>0 and enemy.Model.Parent then
+        if enemy.HP>0 and enemy.Model and enemy.Model.Parent then
             local p=enemy.Model:GetPivot().Position
-            local dist=(Vector2.new(p.X,p.Z)-Vector2.new(rootPosition.X,rootPosition.Z)).Magnitude
-            if not bestDistance or dist<bestDistance then closest=enemy; bestDistance=dist end
+            local dist=(Vector2.new(p.X,p.Z)-Vector2.new(state.Root.Position.X,state.Root.Position.Z)).Magnitude
+            if not bestDistance or dist<bestDistance then
+                closest=enemy
+                bestDistance=dist
+            end
         end
     end
     if closest then
         local targetX=closest.Model:GetPivot().Position.X
-        if math.abs(targetX-rootPosition.X)>0.4 then state.Facing=targetX>=rootPosition.X and 1 or -1 end
+        state.Facing=targetX>=state.Root.Position.X and 1 or -1
     end
-    local base=CFrame.lookAt(rootPosition,rootPosition+Vector3.new(state.Facing,0,0))
-    local moving=state.Humanoid and state.Humanoid.MoveDirection.Magnitude or 0
-    local stride=math.sin(now*10)*0.42*moving
-    local dashLean=now<state.DashUntil and -0.28 or 0
-    local swing=state.AttackHeld and 0.3 or 0
-    local function put(object,offset,rotation)
-        object.CFrame=base*CFrame.new(offset)*(rotation or CFrame.new())
-    end
-    put(rig.Pivot,Vector3.new(0,0,0))
-    put(rig.Body,Vector3.new(0,0,0),CFrame.Angles(0,0,dashLean))
-    put(rig.Head,Vector3.new(0,2.28,0))
-    put(rig.Hair,Vector3.new(0,3.12,0))
-    put(rig.Fringe,Vector3.new(0,2.78,0.48))
-    put(rig.ArmL,Vector3.new(-1.48,-0.05,0),CFrame.Angles(0,0,-0.2-stride*0.35))
-    put(rig.ArmR,Vector3.new(1.48,-0.05,0),CFrame.Angles(0,0,0.2+swing+stride*0.35))
-    put(rig.LegL,Vector3.new(-0.58,-2.08+math.abs(stride)*0.2,0),CFrame.Angles(0,0,stride*0.3))
-    put(rig.LegR,Vector3.new(0.58,-2.08-math.abs(stride)*0.2,0),CFrame.Angles(0,0,-stride*0.3))
-    put(rig.Belt,Vector3.new(0,-1.22,0))
-    put(rig.Aura,Vector3.new(0,-2.88,0))
+    -- Rotate the actual player character root. All rig parts and welded details follow it.
+    state.Root.CFrame=CFrame.lookAt(
+        state.Root.Position,
+        state.Root.Position+Vector3.new(state.Facing,0,0)
+    )
 end
 
 local WAVE_DATA={
@@ -1014,8 +1091,8 @@ RunService.RenderStepped:Connect(function()
         else
             state.AttackTimer=0
         end
-        if not state.ActiveVisual then setVisibleFighter(state.Active) end
-        updateVisibleFighter(now)
+        if state.ActiveVisual~=state.Proxy then setVisibleFighter(state.Active) end
+        updateVisibleFighter()
         updateEnemies(dt)
         if #liveEnemies()==0 and state.Zone<3 then progressWave() end
         enterGate()
