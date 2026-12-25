@@ -260,7 +260,7 @@ local function makeEnemy(definition,boss)
     billboard(pivot,definition.Name,boss and Color3.fromRGB(255,205,160) or Color3.new(1,1,1),boss and 220 or 160)
     return {
         Model=model,Name=definition.Name,HP=definition.HP,MaxHP=definition.HP,Boss=boss or false,
-        Phase=1,Stagger=0,Telegraph=0,TelegraphMax=0.9,NextAttack=2+math.random()*1.2,
+        Phase=1,Stagger=0,Telegraph=0,TelegraphMax=0.9,NextAttack=(state.Difficulty=="CHALLENGE" and 1.4 or 2)+math.random()*1.2,
         AttackType="Strike",AttackDamage=definition.Damage or 55,WeakCycle=8,Defeated=false,
     }
 end
@@ -558,7 +558,7 @@ local function updateEnemies(dt)
                     enemy.TelegraphMax=enemy.Boss and (enemy.Phase==3 and 0.68 or 0.88) or 0.95
                     enemy.Telegraph=enemy.TelegraphMax
                     enemy.AttackType=(enemy.Boss and enemy.Phase>=2 and math.random()<0.55) and "Sweep" or "Strike"
-                    enemy.NextAttack=enemy.Boss and (enemy.Phase==3 and 2.7 or enemy.Phase==2 and 3.5 or 4.5) or 4.4+math.random()
+                    enemy.NextAttack=(enemy.Boss and (enemy.Phase==3 and 2.7 or enemy.Phase==2 and 3.5 or 4.5) or 4.4+math.random())*(state.Difficulty=="CHALLENGE" and 0.78 or 1)
                     fx(enemy.Model:GetPivot().Position+Vector3.new(0,5,0),Color3.fromRGB(225,75,65),enemy.Boss and 2.8 or 1.7)
                     showMessage(enemy.AttackType=="Sweep" and "BOSS SWEEP INCOMING  ·  JUMP" or "ATTACK INCOMING  ·  DASH",0.65)
                 end
@@ -687,7 +687,14 @@ for i,d in ipairs(DEFINITIONS) do
     portraitMana[i]=makeText(party,"MP 100",UDim2.new(0,86,0,12),UDim2.new(0,x,0,77),9,Color3.fromRGB(114,205,246))
 end
 local objectivePanel=makePanel(screen,UDim2.new(0,340,0,48),UDim2.new(0.5,-170,0,12))
-local objectiveLabel=makeText(objectivePanel,"ZONE 1  ·  WAVE 1/2",UDim2.new(1,-16,0,21),UDim2.new(0,9,0,4),12,Color3.fromRGB(255,226,180))
+local objectiveLabel=makeText(objectivePanel,"ZONE 1  ·  WAVE 1/2",UDim2.new(1,-92,0,21),UDim2.new(0,9,0,4),12,Color3.fromRGB(255,226,180))
+local difficultyButton
+difficultyButton=makeButton(objectivePanel,"NORMAL",UDim2.new(0,68,0,27),UDim2.new(1,-76,0,8),function()
+    state.Difficulty=state.Difficulty=="NORMAL" and "CHALLENGE" or "NORMAL"
+    if difficultyButton then difficultyButton.Text=state.Difficulty end
+    showMessage(state.Difficulty.." MODE",1)
+end,Color3.fromRGB(76,83,94))
+difficultyButton.TextSize=9
 local messageLabel=makeText(screen,"",UDim2.new(0,520,0,34),UDim2.new(0.5,-260,0.2,0),16,Color3.fromRGB(255,235,198))
 messageLabel.TextXAlignment=Enum.TextXAlignment.Center
 
@@ -894,6 +901,7 @@ local function updateHUD()
         portraitMana[i].Text="MP "..math.floor(members[i].Mana)
     end
     objectiveLabel.Text=state.Objective
+    difficultyButton.Text=state.Difficulty
     local enemy=nearestEnemy()
     if enemy then
         enemyName.Text=enemy.Name..(enemy.Boss and ("  ·  PHASE "..enemy.Phase) or "")
